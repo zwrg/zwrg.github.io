@@ -422,12 +422,10 @@ h1{font:400 clamp(26px,7vw,46px)/1.05 Bungee,Rubik,sans-serif;margin:0 0 8px;let
     }else note(stored?"Saved on this device":"Not saved (storage unavailable)");
   }
 
-  var SEED='{"n":6,"own":{"0":[0],"7":[1],"11":[9],"12":[8],"17":[0],"25":[8],"27":[4],"28":[5],"33":[9],"35":[6],"36":[7],"56":[3],"63":[2]},"paint":{"9":0,"10":0,"18":4,"19":4,"20":4,"26":6,"34":6},"arrows":[{"a":17,"b":0,"p":0},{"a":0,"b":9,"p":0},{"a":9,"b":10,"p":0},{"a":27,"b":18,"p":4},{"a":18,"b":19,"p":4}],"names":{"0":"maybe red orb","7":"maybe red orb","56":"maybe red orb","63":"maybe red orb"},"ttl":"6×6 LUDRA","dsc":"","pn":["block1","block2","block3","block4","Player 5","Player 6","Player 7","Player 8","fill","fill"]}';
   function init(){
-    var raw=null,restored=false;
+    var raw=null;
     try{raw=localStorage.getItem(KEY)}catch(e){}
-    if(raw){try{var o=JSON.parse(raw);if(o&&o.s&&setState(JSON.parse(o.s))){localT=+o.t||0;restored=true;note("Restored your saved board")}}catch(e){}}
-    if(!restored){try{setState(JSON.parse(SEED))}catch(e){}}
+    if(raw){try{var o=JSON.parse(raw);if(o&&o.s&&setState(JSON.parse(o.s))){localT=+o.t||0;note("Restored your saved board")}}catch(e){}}
   }
 
   /* ---------- export ---------- */
