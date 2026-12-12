@@ -1,124 +1,134 @@
+:root {
+    --bg: #8e99f3;
+    --accent: #f57f17;
+    --text: #fff;
+}
+
 * {
-    font-family: 'Roboto', sans-serif;
-    color: white;
+    box-sizing: border-box;
     margin: 0;
     padding: 0;
 }
 
-body {
-    background-color: #8e99f3;
+[hidden] {
+    display: none !important;
 }
 
+body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Roboto', sans-serif;
+}
 
-.setup {
-    margin: 0 auto;
-    justify-content: center;
+.screen {
     text-align: center;
-    align-content: center;
-    align-items: center;
 }
 
 h1 {
-    color: white;
-    text-align: center;
     font-size: 3rem;
-    margin-top: 1em;
-    margin-bottom: 1em;
+    margin: 1em 0;
 }
 
-h3 {
-    color: white;
-    text-align: center;
-    font-size: 1rem;
-    margin-top: 1em;
-    margin-bottom: 4em;
+/* The clock icon is a button (it resets on the setup screen, pauses on the timer screen). */
+.clock,
+.again {
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
 }
 
-.setup .inputs,
-.setup .labels,
-.setup .submit {
-    min-width: 200px;
-    max-width: 350px;
-    margin: 0 auto;
+.clock {
+    display: block;
+    min-width: 4rem; /* stays tappable even if the icon font fails to load */
+    min-height: 4rem;
+    margin: 1em auto 4em;
+}
+
+.clock:hover i {
+    color: var(--accent);
+}
+
+:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* setup */
+
+.fields,
+.start {
     display: flex;
     justify-content: center;
-    align-items: center;
-    font-size: 22px;
-    /* align-content: space-around */
+    max-width: 350px;
+    margin: 0 auto;
 }
 
-.setup .submit {
-    margin-top: 1em;
-    justify-content: center;
-}
-
-.setup .inputs input {
-    color: white;
-    min-width: 108px;
-    border: 2px solid transparent;
-    outline: 0;
-    background-color: transparent;
-    border-radius: 1px;
+.field {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0 7px;
     text-align: center;
+    font-size: 22px;
+}
+
+.field input {
+    width: 100%;
     padding: 5px 10px;
+    border: 2px solid transparent;
+    background: transparent;
+    color: inherit;
+    font: inherit;
     font-size: 24px;
+    text-align: center;
 }
 
-.setup .inputs input:focus {
-    border: 2px solid #f57f17;
+.field input:focus {
+    border-color: var(--accent);
+    outline: 0;
 }
 
-.setup .labels label {
-    color: white;
-    min-width: 108px;
-    margin: 0 14px;
-}
-
-.setup .submit button {
-    flex-grow: 1;
-    outline: none;
-    background-color: #f57f17;
-    border: none;
-    text-transform: uppercase;
-    /* color: #f57f17; */
-    letter-spacing: 0.1rem;
-    font-size: 1.7rem;
+.start {
     width: 300px;
-    font-weight: 900;
+    max-width: 100%;
+    margin-top: 1em;
     padding: 8px 0;
-}
-
-.setup .submit button:hover {
-    opacity: 0.50;
+    border: 0;
+    background-color: var(--accent);
+    color: inherit;
+    font: inherit;
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1rem;
+    text-transform: uppercase;
     cursor: pointer;
 }
 
-.timer,
-.finished {
-    display: none;
+.start:hover {
+    opacity: 0.5;
 }
 
-h3 {
-    cursor: pointer;
-}
+/* running */
 
-h3 i:hover {
-    color: #f57f17;
-}
-
-.timer h3 {
+.timer .clock {
     margin-bottom: 14rem;
 }
 
 .timeleft {
-    color: white;
-    text-align: center;
-    font-size: 8rem;
-    margin-top: 1em;
-    margin-bottom: 1em;
+    margin: 1em 0;
+    font-size: clamp(3rem, 16vw, 8rem);
+    font-variant-numeric: tabular-nums;
 }
 
-.finished h3 {
-    color: black;
-    cursor: pointer;
+.timer.is-paused .timeleft {
+    opacity: 0.55;
+}
+
+/* finished */
+
+.again {
+    margin-top: 1em;
+    color: #000;
+    font-size: 1rem;
 }

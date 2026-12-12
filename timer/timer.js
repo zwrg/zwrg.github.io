@@ -1,102 +1,141 @@
-var divs = ["setup", "timer", "finished"];
-const hidRest = (divClass) => {
-    divs.map((e) => {
-        if (e !== divClass) document.querySelector("." + e).style.display = "none";
-        else document.querySelector("." + e).style.display = "block";
-    })
-}
+(() => {
+    'use strict';
 
-const openFullscreen = () => {
-    if (document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen();
-    } else if (document.documentElement.mozRequestFullScreen) { /* Firefox */
-        document.documentElement.mozRequestFullScreen();
-    } else if (document.documentElement.webkitRequestFullscreen) { /* Chrome, Safari and Opera */
-        document.documentElement.webkitRequestFullscreen();
-    } else if (document.documentElement.msRequestFullscreen) { /* IE/Edge */
-        document.documentElement.msRequestFullscreen();
-    }
-}
+    const MAX_SECONDS = 999 * 3600 + 59 * 60 + 59; // 999:59:59, the most the inputs can express
 
-const parseDigit = (digit) => {
-    return (digit > 9) ? digit : "0" + digit;
-}
+    const $ = (selector) => document.querySelector(selector);
 
-var paused = false;
+    const screens = { setup: $('#setup'), timer: $('#running'), finished: $('#finished') };
+    const inputs = { hours: $('#hours'), minutes: $('#minutes'), seconds: $('#seconds') };
+    const timeLeft = $('#timeleft');
+    const pauseButton = $('#pause');
 
-const changePauseStatus = () => {
-    paused = paused ? false : true;
-}
+    // --- helpers -----------------------------------------------------------
 
-document.querySelector(".timer h3").addEventListener("click", () => {
-    changePauseStatus();
-})
+    const showScreen = (name) => {
+        Object.entries(screens).forEach(([key, element]) => {
+            element.hidden = key !== name;
+        });
+    };
 
-document.querySelector(".setup h3").addEventListener("click", () => {
-    document.querySelector("#seconds").value = 0;
-    document.querySelector("#minutes").value = 0;
-    document.querySelector("#hours").value = 0;
-})
+    const requestFullscreen = () => {
+        const root = document.documentElement;
+        const request = root.requestFullscreen || root.webkitRequestFullscreen
+            || root.mozRequestFullScreen || root.msRequestFullscreen;
+        if (!request) return;
+        try {
+            // Browsers may refuse (no user gesture, iframe, ...). That must not break the timer.
+            Promise.resolve(request.call(root)).catch(() => {});
+        } catch (error) { /* ignore */ }
+    };
 
-let button = document.querySelector("#submitbutton");
-button.addEventListener("click", (e) => {
-    e.preventDefault();
-    let seconds = document.querySelector("#seconds").value;
-    let minutes = document.querySelector("#minutes").value;
-    let hours = document.querySelector("#hours").value;
-    seconds = Number(seconds);
-    minutes = Number(minutes);
-    hours = Number(hours);
+    const toWholeNumber = (value) => {
+        const number = Math.floor(Number(value));
+        return Number.isFinite(number) && number > 0 ? number : 0;
+    };
 
-    if (seconds > 60) {
-        let div = Math.floor(seconds / 60);
-        seconds = seconds - 60 * div;
-        minutes = minutes + div;
-    }
-    if (minutes > 60) {
-        let div = Math.floor(minutes / 60);
-        minutes = minutes - 60 * div;
-        hours = hours + div;
-    }
-    if (hours > 9999999999) {
-        hours = 9999999999;
-        minutes = seconds = 59;
-    }
+    /** Total seconds from the three inputs. Values above 59 simply roll over (90 s -> 1 min 30 s). */
+    const readTotalSeconds = () => {
+        const total = toWholeNumber(inputs.hours.value) * 3600
+            + toWholeNumber(inputs.minutes.value) * 60
+            + toWholeNumber(inputs.seconds.value);
+        return Math.min(total, MAX_SECONDS);
+    };
 
-    let sum = seconds + minutes * 60 + hours * 60 * 60;
-    if (sum > 0) {
-        hidRest("timer");
-        openFullscreen();
-        let new_seconds = Math.floor(sum % 60);
-        let new_minutes = Math.floor((sum / 60) % 60);
-        let new_hours = Math.floor((sum / 3600));
-        var id = setInterval(() => {
-            if (!paused) {
-                document.querySelector(".timeleft").textContent = parseDigit(new_hours) + ":" + parseDigit(new_minutes) + ":" + parseDigit(new_seconds);
-                new_seconds--;
-                if (new_seconds < 0) {
-                    new_minutes--;
-                    new_seconds = 59;
-                }
-                if (new_minutes < 0) {
-                    new_hours--;
-                    new_minutes = 59;
-                }
-                if (new_hours === 0 && new_minutes === 0 && new_seconds === 0) {
-                    setTimeout(() => {
-                        clearInterval(id);
-                        hidRest("finished");
-                    }, 1000);
+    const pad = (number) => String(number).padStart(2, '0');
 
-                }
-            }
-        }, 1000);
-    }
+    const formatTime = (totalSeconds) => {
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor(totalSeconds / 60) % 60;
+        const seconds = totalSeconds % 60;
+        return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+    };
 
+    // --- timer state -------------------------------------------------------
+    // The end time is stored as a timestamp, so the countdown stays correct even when the
+    // browser throttles timers (background tab, sleeping phone). Counting ticks would drift.
 
-})
+    let timeoutId = null;
+    let endAt = 0; // performance.now() value at which the timer reaches zero (while running)
+    let remainingMs = 0; // time left while paused
+    let paused = false;
+    let shownText = '';
 
-let again = document.querySelector(".finished h3");
-again.addEventListener("click", (e) => {
-    location.reload();
-})
+    const render = (ms) => {
+        const text = formatTime(Math.ceil(Math.max(ms, 0) / 1000));
+        if (text === shownText) return;
+        shownText = text;
+        timeLeft.textContent = text;
+    };
+
+    // Wake up exactly when the displayed second changes (and at zero) instead of polling.
+    const schedule = (ms) => {
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(tick, (ms % 1000 || 1000) + 2);
+    };
+
+    const finish = () => {
+        clearTimeout(timeoutId);
+        render(0);
+        showScreen('finished');
+    };
+
+    const tick = () => {
+        const left = endAt - performance.now();
+        if (left <= 0) {
+            finish();
+        } else {
+            render(left);
+            schedule(left);
+        }
+    };
+
+    const start = (totalSeconds) => {
+        clearTimeout(timeoutId);
+        remainingMs = totalSeconds * 1000;
+        endAt = performance.now() + remainingMs;
+        paused = false;
+        shownText = '';
+        setPausedState(false);
+        showScreen('timer');
+        requestFullscreen();
+        render(remainingMs);
+        schedule(remainingMs);
+    };
+
+    const setPausedState = (value) => {
+        paused = value;
+        screens.timer.classList.toggle('is-paused', value);
+        pauseButton.setAttribute('aria-pressed', String(value));
+    };
+
+    const togglePause = () => {
+        if (paused) {
+            endAt = performance.now() + remainingMs;
+            setPausedState(false);
+            schedule(remainingMs);
+        } else {
+            clearTimeout(timeoutId);
+            remainingMs = Math.max(endAt - performance.now(), 0);
+            setPausedState(true);
+            render(remainingMs);
+        }
+    };
+
+    // --- events ------------------------------------------------------------
+
+    $('#config').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const totalSeconds = readTotalSeconds();
+        if (totalSeconds > 0) start(totalSeconds);
+        else inputs.minutes.focus();
+    });
+
+    pauseButton.addEventListener('click', togglePause);
+
+    $('#reset').addEventListener('click', () => {
+        Object.values(inputs).forEach((input) => { input.value = 0; });
+    });
+
+    $('#again').addEventListener('click', () => location.reload());
+})();

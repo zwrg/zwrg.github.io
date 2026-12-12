@@ -4,49 +4,55 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <title>simply timer</title>
-    <link href="https://fonts.googleapis.com/css?family=Lato|Roboto&display=swap" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://kit.fontawesome.com/95ca823ab3.js" crossorigin="anonymous" defer></script>
+    <script src="timer.js" defer></script>
 </head>
 
 <body>
-    <div class="root">
-        <div class="setup">
+    <main class="root">
+        <section class="screen setup" id="setup">
             <h1>Welcome! Configure your timer</h1>
-            <h3><i class="far fa-clock fa-10x"></i></h3>
-            <form>
-                <div class=inputs>
-                    <input type="number" id=hours min="0" max="999" value="0">
-                    <input type="number" id=minutes min="0" max="59" value="10">
-                    <input type="number" id=seconds min="0" max="59" value="0">
+            <button type="button" class="clock" id="reset" aria-label="Reset to zero">
+                <i class="far fa-clock fa-10x" aria-hidden="true"></i>
+            </button>
+            <form id="config" novalidate>
+                <div class="fields">
+                    <div class="field">
+                        <input type="number" id="hours" inputmode="numeric" min="0" max="999" value="0">
+                        <label for="hours">hours</label>
+                    </div>
+                    <div class="field">
+                        <input type="number" id="minutes" inputmode="numeric" min="0" max="59" value="10">
+                        <label for="minutes">minutes</label>
+                    </div>
+                    <div class="field">
+                        <input type="number" id="seconds" inputmode="numeric" min="0" max="59" value="0">
+                        <label for="seconds">seconds</label>
+                    </div>
                 </div>
-                <div class="labels">
-                    <label for="hours">hours</label>
-                    <label for="minutes">minutes</label>
-                    <label for="seconds">seconds</label>
-                </div>
-                <div class="submit">
-                    <button id="submitbutton" type="submit" autofocus>Start</button>
-                </div>
+                <button type="submit" class="start" autofocus>Start</button>
                 <p>after start tap clock to pause</p>
             </form>
-        </div>
-        <div class="timer">
+        </section>
+
+        <section class="screen timer" id="running" hidden>
             <h1>Time is running!</h1>
-            <h3><i class="far fa-clock fa-10x"></i></h3>
+            <button type="button" class="clock" id="pause" aria-pressed="false" aria-label="Pause or resume the timer">
+                <i class="far fa-clock fa-10x" aria-hidden="true"></i>
+            </button>
+            <div class="timeleft" id="timeleft" role="timer"></div>
+        </section>
 
-            <div class="timeleft">
-
-            </div>
-        </div>
-        <div class="finished">
+        <section class="screen finished" id="finished" hidden>
             <h1>Finished!</h1>
-            <h3>click here to reload</h3>
-        </div>
-    </div>
-    <script src="https://kit.fontawesome.com/95ca823ab3.js"></script>
-    <script src="timer.js"></script>
+            <button type="button" class="again" id="again">click here to reload</button>
+        </section>
+    </main>
 </body>
 
 </html>
