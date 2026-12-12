@@ -109,10 +109,15 @@ h1 {
     opacity: 0.5;
 }
 
+.error {
+    margin-top: 1em;
+    font-weight: 700;
+}
+
 /* running */
 
 .timer .clock {
-    margin-bottom: 14rem;
+    margin-bottom: clamp(2rem, 18vh, 14rem);
 }
 
 .timeleft {

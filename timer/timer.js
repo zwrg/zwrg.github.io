@@ -9,6 +9,8 @@
     const inputs = { hours: $('#hours'), minutes: $('#minutes'), seconds: $('#seconds') };
     const timeLeft = $('#timeleft');
     const pauseButton = $('#pause');
+    const againButton = $('#again');
+    const errorMessage = $('#error');
 
     // --- helpers -----------------------------------------------------------
 
@@ -71,6 +73,10 @@
     // Wake up exactly when the displayed second changes (and at zero) instead of polling.
     const schedule = (ms) => {
         clearTimeout(timeoutId);
+        if (ms <= 0) {
+            finish();
+            return;
+        }
         timeoutId = setTimeout(tick, (ms % 1000 || 1000) + 2);
     };
 
@@ -78,6 +84,7 @@
         clearTimeout(timeoutId);
         render(0);
         showScreen('finished');
+        againButton.focus();
     };
 
     const tick = () => {
@@ -101,6 +108,7 @@
         requestFullscreen();
         render(remainingMs);
         schedule(remainingMs);
+        pauseButton.focus();
     };
 
     const setPausedState = (value) => {
@@ -127,8 +135,18 @@
     $('#config').addEventListener('submit', (event) => {
         event.preventDefault();
         const totalSeconds = readTotalSeconds();
+        errorMessage.hidden = totalSeconds > 0;
         if (totalSeconds > 0) start(totalSeconds);
         else inputs.minutes.focus();
+    });
+
+    Object.values(inputs).forEach((input) => {
+        input.addEventListener('input', () => { errorMessage.hidden = true; });
+    });
+
+    // Background tabs throttle timers; catch up as soon as the tab is visible again.
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !paused && !screens.timer.hidden) tick();
     });
 
     pauseButton.addEventListener('click', togglePause);
@@ -137,5 +155,5 @@
         Object.values(inputs).forEach((input) => { input.value = 0; });
     });
 
-    $('#again').addEventListener('click', () => location.reload());
+    againButton.addEventListener('click', () => location.reload());
 })();
