@@ -29,6 +29,7 @@ h1{font:400 clamp(26px,7vw,46px)/1.05 Bungee,Rubik,sans-serif;margin:0 0 8px;let
 .pl:hover .tk{transform:translateY(-2px)}
 .pl[aria-pressed="true"] .tk{outline:3px solid #fff;outline-offset:3px}
 .pl input{width:100%;border:0;background:transparent;text-align:center;font:600 12px Rubik,sans-serif;color:var(--ink);padding:2px 0;min-width:0}
+.pl input::placeholder{color:#8f86b8;font-weight:500}
 .pl input:focus{outline:2px solid var(--c);border-radius:4px}
 .cnt{font-size:11px;color:var(--mute);min-height:14px;margin-top:-4px}
 .bar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap}
@@ -138,7 +139,7 @@ h1{font:400 clamp(26px,7vw,46px)/1.05 Bungee,Rubik,sans-serif;margin:0 0 8px;let
   var COL=["#CC4E4E","#4F7FD1","#3FA66A","#E3A332","#8E5FD0","#3FB7C9","#D45FA6","#7A4E2D","#AAB1BE","#A9C93C"];
   function dark(c){var r=parseInt(c.substr(1,2),16),g=parseInt(c.substr(3,2),16),b=parseInt(c.substr(5,2),16);return (0.299*r+0.587*g+0.114*b)>150}
   function tx(c){return dark(c)?"color:#120e24;text-shadow:none;":""}
-  var P=COL.map(function(c,i){return {name:"Player "+(i+1),c:c,g:String(i+1)}});
+  var P=COL.map(function(c,i){return {name:"",c:c,g:String(i+1)}});
   var names={},own={},paint={},arrows=[],sel=0,tool="stand",start=-1,msg="",ttl=null,dsc=null;
   var loading=false;
 
@@ -166,9 +167,10 @@ h1{font:400 clamp(26px,7vw,46px)/1.05 Bungee,Rubik,sans-serif;margin:0 0 8px;let
   }
   function tokenHTML(i,ts){return '<span class="tk" style="--c:'+P[i].c+';--ts:'+ts+';'+tx(P[i].c)+'">'+P[i].g+'</span>'}
   function sizeFor(n){return n<=1?72:n===2?44:n<=4?40:n<=6?30:n<=9?28:23}
-  function effTitle(){return ttl===null?(N+"\u00d7"+N+" Marking Board"):ttl}
-  function effDesc(){return dsc===null?("Ten players, "+(N*N)+" squares and standing spots outside each corner and side. Pick a numbered token above the board, then tap squares to mark them. Tap again to remove your mark."):dsc}
+  function effTitle(){return ttl===null?"":ttl}
+  function effDesc(){return dsc===null?"":dsc}
   function fit(t){t.style.height="auto";t.style.height=t.scrollHeight+"px"}
+  function pname(i){return (P[i].name||"").trim()||("Player "+(i+1))}
   function countOf(i){var n=0;for(var k in own)if(own[k].indexOf(i)>=0)n++;return n}
 
   /* ---------- players ---------- */
@@ -176,9 +178,9 @@ h1{font:400 clamp(26px,7vw,46px)/1.05 Bungee,Rubik,sans-serif;margin:0 0 8px;let
     var b=document.createElement("div");
     b.className="pl";b.setAttribute("role","button");b.tabIndex=0;
     b.style.setProperty("--c",p.c);
-    b.innerHTML='<span class="tk" style="--c:'+p.c+';'+tx(p.c)+'">'+p.g+'</span><input aria-label="Name of player '+(i+1)+'" value="'+p.name+'" maxlength="12"><div class="cnt"></div>';
+    b.innerHTML='<span class="tk" style="--c:'+p.c+';'+tx(p.c)+'">'+p.g+'</span><input aria-label="Name of player '+(i+1)+'" placeholder="Player '+(i+1)+'" value="'+p.name+'" maxlength="12"><div class="cnt"></div>';
     var inp=b.querySelector("input");
-    inp.addEventListener("input",function(){P[i].name=inp.value||("Player "+(i+1));update()});
+    inp.addEventListener("input",function(){P[i].name=inp.value;update()});
     inp.addEventListener("click",function(e){e.stopPropagation();pick(i)});
     b.addEventListener("click",function(){pick(i)});
     b.addEventListener("keydown",function(e){if(e.target===b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick(i)}});
@@ -316,7 +318,7 @@ h1{font:400 clamp(26px,7vw,46px)/1.05 Bungee,Rubik,sans-serif;margin:0 0 8px;let
     });
     var t=tool==="arrow"&&start>=0
       ?'Arrow from <b>'+esc(label(start))+'</b>. Tap the end spot, or tap the start again to cancel.'
-      :'<span class="chip" style="--c:'+P[sel].c+';'+tx(P[sel].c)+'">'+esc(P[sel].name)+'</span> '+HINTS[tool];
+      :'<span class="chip" style="--c:'+P[sel].c+';'+tx(P[sel].c)+'">'+esc(pname(sel))+'</span> '+HINTS[tool];
     hint.innerHTML=(msg?"<b>"+esc(msg)+"</b> ":"")+t;
     drawArrows();
     persist();
@@ -360,7 +362,7 @@ h1{font:400 clamp(26px,7vw,46px)/1.05 Bungee,Rubik,sans-serif;margin:0 0 8px;let
   else window.addEventListener("resize",drawArrows);
 
   /* ---------- state, saving ---------- */
-  var KEY="marking-board-v1",cid=Math.random().toString(36).slice(2),lastSaved="",localT=0,
+  var KEY="marking-board-v2",cid=Math.random().toString(36).slice(2),lastSaved="",localT=0,
       dbDoc=null,dbReady=false,saveTimer=null;
 
   function state(){return {n:N,own:own,paint:paint,arrows:arrows,names:names,ttl:ttl,dsc:dsc,pn:P.map(function(p){return p.name})}}
@@ -390,7 +392,7 @@ h1{font:400 clamp(26px,7vw,46px)/1.05 Bungee,Rubik,sans-serif;margin:0 0 8px;let
     loading=true;
     own=o.own;paint=o.paint;arrows=o.arrows;names=o.names;ttl=o.ttl;dsc=o.dsc;start=-1;
     P.forEach(function(p,i){
-      p.name=o.pn[i]||("Player "+(i+1));
+      p.name=o.pn[i]||"";
       var inp=pbtn[i].querySelector("input");
       if(document.activeElement!==inp)inp.value=p.name;
     });
@@ -546,7 +548,7 @@ h1{font:400 clamp(26px,7vw,46px)/1.05 Bungee,Rubik,sans-serif;margin:0 0 8px;let
       var cx=cwid*(i%5)+cwid/2,cy=top+(i<5?34:124);
       drawToken(c,cx,cy,54,i);
       c.fillStyle="#f3f0ff";c.font="600 19px Rubik, sans-serif";c.textAlign="center";c.textBaseline="middle";
-      c.fillText(p.name,cx,cy+44);
+      c.fillText(pname(i),cx,cy+44);
     });
     return cv;
   }
